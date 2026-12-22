@@ -1,3 +1,4 @@
+
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs, urlencode
 import os
@@ -5,7 +6,6 @@ import mimetypes
 import json
 
 from database import (
-    get_connection,
     get_or_create_player,
     get_player_id,
     save_game,
@@ -76,7 +76,7 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
             self.send_error(400, "Player 1 Username Required")
             return
 
-        if player1.lower() == "computer":
+        if player1.casefold() == "computer":
 
             self.send_error(400, "Computer Username Is Reserved")
             return
@@ -89,12 +89,12 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
                 self.send_error(400, "Player 2 Username Required")
                 return
 
-            if player2.lower() == "computer":
+            if player2.casefold() == "computer":
 
                 self.send_error(400, "Computer Username Is Reserved")
                 return
 
-            if player1.lower() == player2.lower():
+            if player1.casefold() == player2.casefold():
 
                 self.send_error(
                     400,
@@ -187,12 +187,15 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
 
             try:
 
-                player1_id = int(query.get("player1_id", [0])[0])
+                # Firebase IDs are strings, not integers
+                player1_id = query.get("player1_id", [""])[0].strip()
+                player2_id = query.get("player2_id", [""])[0].strip()
 
-                player2_id = int(query.get("player2_id", [0])[0])
+                if not player1_id or not player2_id:
+
+                    raise ValueError("Player IDs Required")
 
                 score1 = get_player_score(player1_id)
-
                 score2 = get_player_score(player2_id)
 
                 self.send_json({
@@ -201,12 +204,21 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
                     "O": score2
                 })
 
-            except (ValueError, TypeError):
+            except (ValueError, TypeError) as e:
 
                 self.send_json({
                     "success": False,
-                    "message": "Invalid Player IDs"
+                    "message": str(e)
                 }, 400)
+
+            except Exception as e:
+
+                print("Score API Error:", e)
+
+                self.send_json({
+                    "success": False,
+                    "message": "Unable To Load Scores"
+                }, 500)
 
             return
 
@@ -283,12 +295,11 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
 
                 data = json.loads(body.decode("utf-8"))
 
-                player1_id = int(data.get("player1_id", 0))
-
-                player2_id = int(data.get("player2_id", 0))
+                # Firebase IDs must remain strings
+                player1_id = str(data.get("player1_id", "")).strip()
+                player2_id = str(data.get("player2_id", "")).strip()
 
                 mode = data.get("mode")
-
                 winner = data.get("winner")
 
                 # Validate game mode
@@ -297,7 +308,7 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
                     raise ValueError("Invalid Game Mode")
 
                 # Validate player IDs
-                if player1_id <= 0 or player2_id <= 0:
+                if not player1_id or not player2_id:
 
                     raise ValueError("Invalid Player IDs")
 
@@ -306,7 +317,7 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
 
                     computer_id = get_player_id("Computer")
 
-                    if player2_id != computer_id:
+                    if not computer_id or player2_id != computer_id:
 
                         raise ValueError("Invalid Computer Player")
 
@@ -314,26 +325,23 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
                 if winner == "X":
 
                     winner_id = player1_id
-
                     result = "Win"
 
                 elif winner == "O":
 
                     winner_id = player2_id
-
                     result = "Win"
 
                 elif winner == "Draw":
 
                     winner_id = None
-
                     result = "Draw"
 
                 else:
 
                     raise ValueError("Invalid Match Result")
 
-                # Save match in MySQL
+                # Save match in Firebase
                 saved = save_game(
                     player1_id,
                     player2_id,
@@ -380,9 +388,9 @@ class TicTacToeHandler(BaseHTTPRequestHandler):
 # Start server
 if __name__ == "__main__":
 
-    HOST = "localhost"
+    HOST = "0.0.0.0"
 
-    PORT = 8000
+    PORT = int(os.environ.get("PORT", 8000))
 
     server = HTTPServer((HOST, PORT), TicTacToeHandler)
 
@@ -390,8 +398,7 @@ if __name__ == "__main__":
     print("       TIC TAC TOE GAME")
     print("-----------------------------------")
     print("Server started successfully!")
-    print(f"Open browser: http://{HOST}:{PORT}")
-    print("Press CTRL + C to stop the server")
+    print(f"Server running on port: {PORT}")
     print("-----------------------------------")
 
     try:

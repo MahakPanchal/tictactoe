@@ -215,12 +215,16 @@ resultPlayerOName.textContent = player2;
 
 
 // =====================================
-// LOAD SCORES FROM MYSQL
+// LOAD SCORES FROM FIREBASE
 // =====================================
 
 async function loadScores() {
 
     try {
+
+        if (!player1Id || !player2Id) {
+            throw new Error("Player IDs Missing");
+        }
 
         const response = await fetch(
             `/api/scores?player1_id=${encodeURIComponent(player1Id)}&player2_id=${encodeURIComponent(player2Id)}`
@@ -423,16 +427,12 @@ function makeMove(index) {
     cells[index].disabled = true;
 
 
-    // Play Move Sound
-
     if (currentPlayer === "X") {
         playXSound();
     } else {
         playOSound();
     }
 
-
-    // Check Winner
 
     const winner = checkWinner();
 
@@ -450,8 +450,6 @@ function makeMove(index) {
     }
 
 
-    // Check Draw
-
     if (!board.includes("")) {
 
         finishGame("Draw");
@@ -465,8 +463,6 @@ function makeMove(index) {
 
     updateTurn();
 
-
-    // Computer Turn
 
     if (mode === "PvC" && currentPlayer === "O") {
 
@@ -566,7 +562,7 @@ function findBestMove(symbol) {
 
 
 // =====================================
-// SAVE RESULT IN MYSQL
+// SAVE RESULT IN FIREBASE
 // =====================================
 
 async function saveMatchResult(result) {
@@ -586,8 +582,9 @@ async function saveMatchResult(result) {
                 player1: player1,
                 player2: player2,
 
-                player1_id: Number(player1Id),
-                player2_id: Number(player2Id),
+                // Firebase IDs are strings, not numbers
+                player1_id: player1Id,
+                player2_id: player2Id,
 
                 mode: mode,
 
@@ -605,11 +602,7 @@ async function saveMatchResult(result) {
 
         console.log("Match Saved Successfully!");
 
-        const scoresLoaded = await loadScores();
-
-        if (!scoresLoaded) {
-            throw new Error("Match saved, but scores could not be loaded.");
-        }
+        await loadScores();
 
         restartButton.disabled = false;
 
@@ -691,8 +684,6 @@ function finishGame(result) {
         cell.disabled = true;
     });
 
-
-    // Play Result Sound
 
     if (result === "Draw") {
         playDrawSound();

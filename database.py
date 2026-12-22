@@ -1,205 +1,206 @@
-import mysql.connector
-from mysql.connector import Error
-from dotenv import load_dotenv
+import firebase_admin
+from firebase_admin import credentials, firestore
 import os
-
-# Load environment variables from .env file
-load_dotenv()
-
-DB_HOST = os.getenv("DB_HOST")
-DB_USER = os.getenv("DB_USER")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-DB_NAME = os.getenv("DB_NAME")
+import json
+import hashlib
+from datetime import datetime, timezone
 
 
-def get_connection():
-    try:
-        connection = mysql.connector.connect(
-            host=DB_HOST,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            database=DB_NAME
-        )
+# Firebase Initialization
+def initialize_firebase():
 
-        return connection
-
-    except Error as e:
-        print("Database Connection Error:", e)
-        return None
-
-
-def initialize_database():
-
-    connection = get_connection()
-
-    if connection is None:
+    if firebase_admin._apps:
         return
 
-    cursor = None
+    credentials_json = os.getenv("FIREBASE_CREDENTIALS_JSON")
+
+    if credentials_json:
+        firebase_credentials = credentials.Certificate(
+            json.loads(credentials_json)
+        )
+    else:
+        firebase_credentials = credentials.Certificate(
+            "serviceAccountKey.json"
+        )
+
+    firebase_admin.initialize_app(firebase_credentials)
+
+    print("Firebase Connected Successfully!")
+
+
+# Firestore Database
+def get_connection():
 
     try:
-        cursor = connection.cursor()
+        initialize_firebase()
+        return firestore.client()
 
-        cursor.execute("""
-            INSERT INTO Players (username)
-            VALUES ('Computer')
-            ON DUPLICATE KEY UPDATE username = username
-        """)
-
-        connection.commit()
-
-        print("Database Connected Successfully!")
-        print("Computer Player Ready!")
-
-    except Error as e:
-        print("Initialization Error:", e)
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        connection.close()
-
-
-def get_or_create_player(username):
-
-    connection = get_connection()
-
-    if connection is None:
+    except Exception as e:
+        print("Firebase Connection Error:", e)
         return None
 
-    cursor = None
+
+# Generate Unique Player ID
+def generate_player_id(username):
+
+    username = username.strip().casefold()
+
+    return hashlib.sha256(
+        username.encode("utf-8")
+    ).hexdigest()
+
+
+# Initialize Database
+def initialize_database():
+
+    db = get_connection()
+
+    if db is None:
+        return
 
     try:
-        cursor = connection.cursor()
 
-        cursor.execute("""
-            INSERT INTO Players (username)
-            VALUES (%s)
-            ON DUPLICATE KEY UPDATE player_id = LAST_INSERT_ID(player_id)
-        """, (username,))
+        player_id = generate_player_id("Computer")
 
-        connection.commit()
+        player_ref = db.collection("Players").document(player_id)
 
-        return cursor.lastrowid
+        if not player_ref.get().exists:
 
-    except Error as e:
+            player_ref.set({
+                "player_id": player_id,
+                "username": "Computer",
+                "created_at": firestore.SERVER_TIMESTAMP
+            })
+
+        print("Firebase Database Ready!")
+        print("Computer Player Ready!")
+
+    except Exception as e:
+        print("Initialization Error:", e)
+
+
+# Create or Get Player
+def get_or_create_player(username):
+
+    db = get_connection()
+
+    if db is None:
+        return None
+
+    try:
+
+        username = username.strip()
+
+        if not username:
+            return None
+
+        player_id = generate_player_id(username)
+
+        player_ref = db.collection("Players").document(player_id)
+
+        player_doc = player_ref.get()
+
+        if player_doc.exists:
+            return player_id
+
+        player_ref.create({
+            "player_id": player_id,
+            "username": username,
+            "created_at": firestore.SERVER_TIMESTAMP
+        })
+
+        print("Player Created Successfully!")
+
+        return player_id
+
+    except Exception as e:
+
         print("Player Error:", e)
         return None
 
-    finally:
-        if cursor:
-            cursor.close()
 
-        connection.close()
-
-
+# Get Player ID
 def get_player_id(username):
 
-    connection = get_connection()
+    db = get_connection()
 
-    if connection is None:
+    if db is None:
         return None
 
-    cursor = None
-
     try:
-        cursor = connection.cursor()
 
-        cursor.execute("""
-            SELECT player_id
-            FROM Players
-            WHERE username = %s
-        """, (username,))
+        player_id = generate_player_id(username)
 
-        result = cursor.fetchone()
+        player_ref = db.collection("Players").document(player_id)
 
-        return result[0] if result else None
+        player_doc = player_ref.get()
 
-    except Error as e:
+        if player_doc.exists:
+            return player_id
+
+        return None
+
+    except Exception as e:
+
         print("Player Search Error:", e)
         return None
 
-    finally:
-        if cursor:
-            cursor.close()
 
-        connection.close()
-
-
+# Save Game
 def save_game(player_x_id, player_o_id, game_mode, winner_id, result):
 
-    connection = get_connection()
+    db = get_connection()
 
-    if connection is None:
+    if db is None:
         return False
 
-    cursor = None
-
     try:
-        cursor = connection.cursor()
 
-        cursor.execute("""
-            INSERT INTO Game_History
-            (player_x_id, player_o_id, game_mode, winner, result)
-            VALUES (%s, %s, %s, %s, %s)
-        """, (
-            player_x_id,
-            player_o_id,
-            game_mode,
-            winner_id,
-            result
-        ))
+        game_data = {
 
-        connection.commit()
+            "player_x_id": player_x_id,
+            "player_o_id": player_o_id,
+            "game_mode": game_mode,
+            "winner": winner_id,
+            "result": result,
+            "created_at": firestore.SERVER_TIMESTAMP
+
+        }
+
+        db.collection("Game_History").add(game_data)
 
         print("Match Saved Successfully!")
 
         return True
 
-    except Error as e:
+    except Exception as e:
+
         print("Game Save Error:", e)
         return False
 
-    finally:
-        if cursor:
-            cursor.close()
 
-        connection.close()
-
-
+# Get Player Score
 def get_player_score(player_id):
 
-    connection = get_connection()
+    db = get_connection()
 
-    if connection is None:
+    if db is None:
         return 0
 
-    cursor = None
-
     try:
-        cursor = connection.cursor()
 
-        cursor.execute("""
-            SELECT COUNT(*)
-            FROM Game_History
-            WHERE winner = %s
-        """, (player_id,))
+        games = db.collection("Game_History").where(
+            "winner", "==", player_id
+        ).stream()
 
-        result = cursor.fetchone()
+        return sum(1 for game in games)
 
-        return result[0]
+    except Exception as e:
 
-    except Error as e:
         print("Score Error:", e)
         return 0
 
-    finally:
-        if cursor:
-            cursor.close()
-
-        connection.close()
-
 
 if __name__ == "__main__":
+
     initialize_database()
