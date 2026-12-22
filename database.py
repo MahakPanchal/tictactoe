@@ -3,7 +3,9 @@ from firebase_admin import credentials, firestore
 import os
 import json
 import hashlib
-from datetime import datetime, timezone
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 # Firebase Initialization
@@ -12,15 +14,37 @@ def initialize_firebase():
     if firebase_admin._apps:
         return
 
-    credentials_json = os.getenv("FIREBASE_CREDENTIALS_JSON")
+    credentials_json = os.getenv(
+        "FIREBASE_CREDENTIALS_JSON", ""
+    ).strip()
 
     if credentials_json:
-        firebase_credentials = credentials.Certificate(
-            json.loads(credentials_json)
-        )
+
+        try:
+            credentials_data = json.loads(credentials_json)
+
+            firebase_credentials = credentials.Certificate(
+                credentials_data
+            )
+
+        except Exception as e:
+            print("Firebase Credentials Error:", repr(e))
+            raise
+
     else:
+
+        credentials_path = os.path.join(
+            BASE_DIR, "serviceAccountKey.json"
+        )
+
+        if not os.path.exists(credentials_path):
+            raise FileNotFoundError(
+                "Firebase credentials not found. "
+                "Check FIREBASE_CREDENTIALS_JSON in Render."
+            )
+
         firebase_credentials = credentials.Certificate(
-            "serviceAccountKey.json"
+            credentials_path
         )
 
     firebase_admin.initialize_app(firebase_credentials)
@@ -33,10 +57,15 @@ def get_connection():
 
     try:
         initialize_firebase()
-        return firestore.client()
+
+        db = firestore.client()
+
+        return db
 
     except Exception as e:
-        print("Firebase Connection Error:", e)
+
+        print("Firebase Connection Error:", repr(e))
+
         return None
 
 
@@ -76,7 +105,8 @@ def initialize_database():
         print("Computer Player Ready!")
 
     except Exception as e:
-        print("Initialization Error:", e)
+
+        print("Initialization Error:", repr(e))
 
 
 # Create or Get Player
@@ -115,7 +145,8 @@ def get_or_create_player(username):
 
     except Exception as e:
 
-        print("Player Error:", e)
+        print("Player Error:", repr(e))
+
         return None
 
 
@@ -142,7 +173,8 @@ def get_player_id(username):
 
     except Exception as e:
 
-        print("Player Search Error:", e)
+        print("Player Search Error:", repr(e))
+
         return None
 
 
@@ -157,14 +189,12 @@ def save_game(player_x_id, player_o_id, game_mode, winner_id, result):
     try:
 
         game_data = {
-
             "player_x_id": player_x_id,
             "player_o_id": player_o_id,
             "game_mode": game_mode,
             "winner": winner_id,
             "result": result,
             "created_at": firestore.SERVER_TIMESTAMP
-
         }
 
         db.collection("Game_History").add(game_data)
@@ -175,7 +205,8 @@ def save_game(player_x_id, player_o_id, game_mode, winner_id, result):
 
     except Exception as e:
 
-        print("Game Save Error:", e)
+        print("Game Save Error:", repr(e))
+
         return False
 
 
@@ -197,7 +228,8 @@ def get_player_score(player_id):
 
     except Exception as e:
 
-        print("Score Error:", e)
+        print("Score Error:", repr(e))
+
         return 0
 
 
