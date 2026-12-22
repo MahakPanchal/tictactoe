@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Tic Tac Toe - Select Mode</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <main class="mode-container">
+
+        <header class="mode-header">
+
+            <h1>CHOOSE YOUR MODE</h1>
+
+            <p>Select how you want to play Tic Tac Toe</p>
+
+        </header>
+
+        <section class="mode-cards">
+
+            <!-- Player vs Player -->
+
+            <div class="mode-card pvp-card">
+
+                <div class="mode-icon">
+                    <span class="symbol-x">X</span>
+                    <span class="symbol-o">O</span>
+                </div>
+
+                <h2>PLAYER VS PLAYER</h2>
+
+                <p>
+                    Challenge your friend and see
+                    who rules the board!
+                </p>
+
+                <a href="/players?mode=PvP" class="mode-button">
+                    PLAY WITH FRIEND
+                    <span>➜</span>
+                </a>
+
+            </div>
+
+
+            <!-- Player vs Computer -->
+
+            <div class="mode-card pvc-card">
+
+                <div class="mode-icon">
+                    <span class="symbol-x">X</span>
+                    <span class="computer-icon">🤖</span>
+                </div>
+
+                <h2>PLAYER VS COMPUTER</h2>
+
+                <p>
+                    Test your skills against
+                    the computer opponent!
+                </p>
+
+                <a href="/players?mode=PvC" class="mode-button">
+                    CHALLENGE COMPUTER
+                    <span>➜</span>
+                </a>
+
+            </div>
+
+        </section>
+
+        <a href="/" class="back-button">
+            ← BACK TO HOME
+        </a>
+
+    </main>
+
+</body>
+
+</html>

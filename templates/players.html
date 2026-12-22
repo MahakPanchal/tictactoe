@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Tic Tac Toe - Player Details</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <main class="players-container">
+
+        <section class="players-box">
+
+            <h1>PLAYER DETAILS</h1>
+
+            <p class="players-subtitle">
+                Enter your username to get started
+            </p>
+
+            <form action="/game" method="GET">
+
+                <input type="hidden" name="mode" id="gameMode">
+
+                <div class="input-group">
+
+                    <label for="player1">PLAYER 1</label>
+
+                    <input
+                        type="text"
+                        id="player1"
+                        name="player1"
+                        placeholder="Enter Player 1 Username"
+                        maxlength="50"
+                        required
+                    >
+
+                </div>
+
+                <div class="input-group" id="player2Group">
+
+                    <label for="player2">PLAYER 2</label>
+
+                    <input
+                        type="text"
+                        id="player2"
+                        name="player2"
+                        placeholder="Enter Player 2 Username"
+                        maxlength="50"
+                        required
+                    >
+
+                </div>
+
+                <div class="computer-message" id="computerMessage">
+                    <span>🤖</span>
+                    <p>YOUR OPPONENT: COMPUTER</p>
+                </div>
+
+                <button type="submit" class="start-game-button">
+                    START GAME →
+                </button>
+
+            </form>
+
+            <a href="/mode" class="back-button">
+                ← CHANGE GAME MODE
+            </a>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        const params = new URLSearchParams(window.location.search);
+
+        const mode = params.get("mode");
+
+        const player2Group = document.getElementById("player2Group");
+        const computerMessage = document.getElementById("computerMessage");
+        const gameMode = document.getElementById("gameMode");
+        const player2Input = document.getElementById("player2");
+
+        gameMode.value = mode || "PvP";
+
+        if (mode === "PvC") {
+
+            player2Group.style.display = "none";
+            player2Input.required = false;
+
+            computerMessage.style.display = "block";
+
+        } else {
+
+            player2Group.style.display = "block";
+            player2Input.required = true;
+
+            computerMessage.style.display = "none";
+
+        }
+
+    </script>
+
+</body>
+
+</html>

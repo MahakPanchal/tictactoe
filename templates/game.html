@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Tic Tac Toe - Game</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <main class="game-container">
+
+        <!-- Game Header -->
+        <header class="game-screen-header">
+            <h1>TIC TAC TOE</h1>
+            <p>THE ULTIMATE BATTLE OF MINDS</p>
+        </header>
+
+
+        <!-- Scoreboard -->
+        <section class="scoreboard">
+
+            <div class="score-card player-x-card">
+
+                <span class="score-symbol">X</span>
+
+                <h2 id="playerXName">Player X</h2>
+
+                <p>PLAYER X</p>
+
+                <div class="score-number" id="playerXScore">0</div>
+
+            </div>
+
+
+            <div class="score-card player-o-card">
+
+                <span class="score-symbol">O</span>
+
+                <h2 id="playerOName">Player O</h2>
+
+                <p>PLAYER O</p>
+
+                <div class="score-number" id="playerOScore">0</div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Turn Indicator -->
+        <div class="turn-indicator" id="turnIndicator">
+            PLAYER X'S TURN
+        </div>
+
+
+        <!-- Game Board -->
+        <section class="game-board" id="gameBoard">
+
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+
+            <!-- Winning Line -->
+            <div class="winning-line" id="winningLine"></div>
+
+        </section>
+
+
+        <!-- Game Message -->
+        <div class="game-message" id="gameMessage"></div>
+
+
+        <!-- Game Controls -->
+        <div class="game-controls">
+
+            <button class="restart-button" id="restartButton">
+                ↻ RESTART
+            </button>
+
+            <a href="/" class="exit-button">
+                EXIT GAME
+            </a>
+
+        </div>
+
+
+        <!-- Result Popup -->
+        <div class="result-overlay" id="resultOverlay">
+
+            <div class="result-popup" id="resultPopup">
+
+                <div class="result-icon" id="resultIcon">
+                    🏆
+                </div>
+
+                <h1 class="result-title" id="resultTitle">
+                    VICTORY!
+                </h1>
+
+                <h2 class="result-winner" id="resultWinner">
+                    MAHAK WINS!
+                </h2>
+
+                <p class="result-description" id="resultDescription">
+                    Congratulations! What a great match!
+                </p>
+
+                <div class="result-symbol" id="resultSymbol">
+                    X
+                </div>
+
+                <div class="result-score">
+
+                    <div class="result-score-item">
+
+                        <span id="resultPlayerXName">Player X</span>
+
+                        <strong id="resultPlayerXScore">0</strong>
+
+                    </div>
+
+                    <div class="result-score-item">
+
+                        <span id="resultPlayerOName">Player O</span>
+
+                        <strong id="resultPlayerOScore">0</strong>
+
+                    </div>
+
+                </div>
+
+                <div class="result-buttons">
+
+                    <button class="result-play-button" id="resultPlayAgain">
+                        ↻ PLAY AGAIN
+                    </button>
+
+                    <a href="/" class="result-home-button" id="resultHome">
+                        ⌂ BACK TO HOME
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- JavaScript -->
+    <script src="/static/js/game.js"></script>
+
+</body>
+
+</html>
